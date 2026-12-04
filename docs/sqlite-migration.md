@@ -28,6 +28,17 @@ starts with the same `--database /data/wallets` reuse the published store and
 preserve subsequent Quetzal changes, even if the old SQLite files are archived.
 No separate import command or spending password is required.
 
+The launcher may also supply `/data/wallets/quetzal.sled` as its existing
+database path. If that sled directory is absent, Quetzal automatically discovers
+wallet `.sqlite` files beside it in `/data/wallets` and imports them into the sled
+directory. No additional flag, wallet filename or migration source is needed.
+Files such as `.sqlite.v5.bak` and `.sqlite.v6.bak` are ignored.
+
+An existing sled directory always prevents automatic migration. A valid store
+created directly by Quetzal is reused even without an import receipt; when a
+receipt exists, its completion and network identity are checked. Existing stores
+are never merged with or overwritten by sibling SQLite files.
+
 Migration errors stop startup with an error rather than serving an empty wallet
 list. Interrupted unpublished stages do not count as a completed migration.
 Existing incomplete `quetzal.sled` destinations and conflicting direct/managed

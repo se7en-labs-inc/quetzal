@@ -30,6 +30,14 @@ not serve an empty wallet list; the next startup can retry.
   no cardano-wallet or cardano-cli executable dependency is introduced.
 - FR006 Concurrent imports may not overwrite a completed destination. Existing
   standalone inspection/check/import commands retain their behavior.
+- FR007 The existing database argument may identify the wallet state directory
+  or its `quetzal.sled` child. If that child is absent, discover wallet SQLite
+  files in the state directory and migrate there without any additional flag or
+  source argument. Ignore `.sqlite.vN.bak` files and the stake-pool cache.
+- FR008 An existing `quetzal.sled` directory always prevents migration. Reuse a
+  valid store even without a migration receipt (for example, state created by
+  Quetzal directly). Validate a receipt when present; reject incomplete or
+  conflicting state without modifying or replacing it.
 
 ## Edge cases and scope
 

@@ -292,7 +292,10 @@ The [specification](specs/001-wallet-rust-backend/spec.md),
 
 Current wallet identifiers use the reference's 20-byte identity format.
 Starting with `--database DIR` automatically imports stopped cardano-wallet SQLite
-wallets in that directory into `DIR/quetzal.sled` before serving the API. Later
+wallets in that directory into `DIR/quetzal.sled` before serving the API. The
+existing database path may also name `DIR/quetzal.sled` directly: if absent,
+startup discovers the sibling SQLite files without another flag. An existing
+sled directory prevents migration and is reused. Later
 starts reuse the imported store. The standalone `quetzal-migrate` command also
 supports inspection, conversion checks and explicit imports. See the
 [migration instructions](docs/sqlite-migration.md) for inspection, full dry-run,

@@ -12,7 +12,15 @@ for the managed child. Allow this specifically validated child destination insid
 the source directory while retaining standalone overlap rejection. Canonicalize
 paths, reject ambiguous/conflicting layouts and symlinks. Detect direct sled by
 its sled configuration marker; do not open/create a database during discovery.
-Published child requires its receipt and sled marker before reuse.
+Existing child requires its sled marker before reuse. Validate migration receipts
+when present, but do not require one for a store originally created by Quetzal.
+
+Startup discovery correction (2026-11-19): normalize either the existing wallet
+state-directory argument or an explicit `quetzal.sled` child argument to the same
+source/target pair. Check target existence before enumerating SQLite sources.
+Only absent targets permit automatic import; preserve no-replace publication.
+Keep fresh/direct storage and temporary-mode behavior unchanged. Regress both
+argument forms, valid stores without receipts, stale SQLite and backup exclusion.
 
 Keep SQL isolated to the imported source reader and Nix-provided sqlite3; sled is
 the only live store. Preserve existing network/genesis validation and encrypted
