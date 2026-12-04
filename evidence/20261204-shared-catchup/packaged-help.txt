@@ -1,0 +1,26 @@
+Quetzal — cardano-wallet compatible service
+Usage: quetzal serve --node-socket FILE (--mainnet | --testnet FILE) [OPTIONS]
+
+  -h,--help                       Show this help
+  --help-tracing                  Show logging controls
+  --listen-address HOST           IP, hostname or '*' (default: 127.0.0.1)
+  --node-socket FILE              Node-to-client socket
+  --sync-tolerance DURATION       Whole seconds followed by 's' (default: 300s)
+  --random-port                  Bind an available API port (conflicts with --port)
+  --port INT                     API port, 1024..65535 (default: 8090)
+  --ui-random-port               Bind an available UI port (conflicts with --ui-port)
+  --ui-port INT                  Personal wallet UI port, 1024..65535
+  --tls-ca-cert FILE             Client certificate authority
+  --tls-sv-cert FILE             Server certificate chain
+  --tls-sv-key FILE              Server private key
+  --mainnet                      Select mainnet
+  --testnet FILE                 Byron genesis JSON; no sibling file required
+  --database DIR                 Persistent wallet directory; auto-import SQLite; otherwise temporary
+  --shutdown-handler             Clean shutdown on stdin EOF
+  --pool-metadata-fetching SOURCE none, direct, or SMASH URL; persists across restart
+  --token-metadata-server URL     Token registry; otherwise disabled
+  --ipfs-gateway-url URL          HTTPS gateway ending in '/'
+  --log-level SEVERITY            Global log threshold (default: debug)
+  --trace-NAME SEVERITY           Component threshold or off (default: info)
+
+Quetzal alias: --host IP. Non-loopback listeners require mutual TLS.

@@ -181,6 +181,9 @@ feature 002/004 artifacts and engine; no subagent work is authorized by this lis
   implemented. This focused Preview repair precedes the complete T004/T008
   boundary; byte accounting, durable generation wrappers and overload integration
   remain pending. See `docs/shared-sync.md` and native diagnostic evidence.
+  Follow-up feature 008 coalesces nearby suspended cohorts at dispatch so a pool
+  follower and delayed wallet registration can share remaining history. This
+  does not complete the outstanding storage/generation/byte-budget requirements.
 - [ ] T035 [US1] After T004/T007, implement resident discovery state
   and address-byte/outpoint ownership indexes in wallet `discovery.rs`/`sync.rs`.
   Load canonical state at registration; update incrementally for gap expansion,

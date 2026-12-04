@@ -1,0 +1,134 @@
+warning: Git tree '/home/sam/work/se7en/quetzal/008-shared-catchup' is dirty
+error (ignored): SQLite database '/home/sam/.cache/nix/eval-cache-v6/78207d95407871983b16102bff7e17098f603516456ccc718798184d5b874212.sqlite' is busy
+ Downloading crates ...
+  Downloaded getrandom v0.3.4
+  Downloaded rand v0.9.5
+  Downloaded rand_core v0.9.5
+  Downloaded rand_chacha v0.9.0
+  Downloaded quick-error v1.2.3
+  Downloaded wait-timeout v0.2.1
+  Downloaded bit-set v0.8.0
+  Downloaded unarray v0.1.4
+  Downloaded bit-vec v0.8.0
+  Downloaded proptest v1.11.0
+  Downloaded rusty-fork v0.3.1
+  Downloaded rand_xorshift v0.4.0
+   Compiling regex-syntax v0.8.11
+   Compiling getrandom v0.3.4
+   Compiling wait-timeout v0.2.1
+   Compiling bit-vec v0.8.0
+   Compiling quick-error v1.2.3
+   Compiling unarray v0.1.4
+   Compiling quetzal-network v0.1.0 (/home/sam/work/se7en/quetzal/008-shared-catchup/crates/quetzal-network)
+   Compiling quetzal-faucet v0.1.0 (/home/sam/work/se7en/quetzal/008-shared-catchup/crates/quetzal-faucet)
+   Compiling quetzal-migrate v0.1.0 (/home/sam/work/se7en/quetzal/008-shared-catchup/crates/quetzal-migrate)
+   Compiling rusty-fork v0.3.1
+   Compiling bit-set v0.8.0
+   Compiling rand_core v0.9.5
+   Compiling rand v0.9.5
+   Compiling rand_xorshift v0.4.0
+   Compiling rand_chacha v0.9.0
+   Compiling proptest v1.11.0
+   Compiling regex-automata v0.4.18
+   Compiling matchers v0.2.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling quetzal-wallet v0.1.0 (/home/sam/work/se7en/quetzal/008-shared-catchup/crates/quetzal-wallet)
+   Compiling quetzal-primitives v0.1.0 (/home/sam/work/se7en/quetzal/008-shared-catchup/crates/quetzal-primitives)
+   Compiling quetzal-crypto v0.1.0 (/home/sam/work/se7en/quetzal/008-shared-catchup/crates/quetzal-crypto)
+   Compiling quetzal-address v0.1.0 (/home/sam/work/se7en/quetzal/008-shared-catchup/crates/quetzal-address)
+   Compiling quetzal-api v0.1.0 (/home/sam/work/se7en/quetzal/008-shared-catchup/crates/quetzal-api)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.20s
+     Running unittests src/lib.rs (target/debug/deps/quetzal_address-7fef36d05d096472)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/quetzal-605b1fb13645c4b4)
+
+running 38 tests
+test config::tests::configurable_tolerance_and_reference_percentage_rounding_are_independent_of_replay ... ok
+test config::tests::fractional_slot_rounding_is_exact_on_testnet_and_mainnet ... ok
+test config::tests::invalid_options_are_rejected ... ok
+test config::tests::isolated_service_paths_and_port ... ok
+test cli::tests::logging_global_threshold_caps_component_levels_and_off_disables_component ... ok
+test config::tests::native_clock_is_shared_across_config_clones_and_respects_era_boundaries ... ok
+test cli::tests::complete_options_have_real_configuration_and_defaults ... ok
+test config::tests::wallet_progress_accounts_for_mainnet_byron_slot_lengths ... ok
+test cli::tests::malformed_and_conflicting_options_fail_with_otherwise_valid_launch ... ok
+test config::tests::mainnet_slot_clock_crosses_shelley_boundary ... ok
+test config::tests::shutdown_handler_is_a_valueless_opt_in_flag ... ok
+test config::tests::wallet_progress_uses_wall_time_and_the_reference_tolerance_boundary ... ok
+test config::tests::transport_configuration_is_complete_and_http_is_loopback_only ... ok
+test cli::tests::byron_genesis_alone_is_accepted_and_conflicting_networks_are_rejected ... ok
+test handlers::settings::tests::captured_node_validity_rejection_preserves_ledger_bounds_and_slot ... ok
+test error::overload_tests::approved_overload_response_uses_existing_json_envelope ... ok
+test metadata::tests::required_and_optional_properties_follow_reference_validation ... ok
+test shared_sync::tests::merge_range_is_bounded_and_unknown_heights_are_not_origin ... ok
+test json::transaction::tests::history_keeps_validity_and_expiry_for_pending_and_confirmed_records ... ok
+test metadata::tests::real_registry_batches_subjects_preserves_policy_and_bounds_failures ... ok
+test handlers::pool_catalogue::tests::fetched_metadata_requires_the_registered_hash_and_bounded_valid_fields ... ok
+test handlers::settings::tests::smash_health_uses_real_status_endpoint_and_bounds_responses ... ok
+test shared_sync::tests::coalescing_preserves_capacity_and_discards_empty_groups ... ok
+test handlers::network::tests::disconnected_node_never_inherits_replay_ready_or_a_percentage ... ok
+test shared_sync::tests::started_cohorts_merge_without_reordering_distant_work ... ok
+test handlers::pool_catalogue::tests::smash_gc_fetches_actual_delisted_ids_and_persists_the_result ... ok
+test shared_sync::tests::merged_ahead_consumer_on_a_fork_resets_before_skipping_history ... ok
+test handlers::network::tests::disconnected_network_keeps_native_observation_across_namespaces_and_replaces_it ... ok
+test handlers::dreps::tests::metadata_requires_authentic_bytes_and_well_typed_cip119_fields ... ok
+test transport::tests::shutdown_drains_an_admitted_request_in_http_and_tls_modes ... ok
+test shared_sync::tests::delayed_pool_and_wallet_share_decode_preserve_receipt_and_reopen_after_rollback ... ok
+test transport::tests::production_transport_requires_client_auth_and_rejects_plaintext ... ok
+test workers::tests::stopping_a_worker_during_handshake_releases_its_socket ... ok
+test handlers::transactions::transaction_tests::history_accepts_zero_limit_and_filters_individual_withdrawals ... ok
+test shared_sync::tests::coordinator_merges_registration_after_pool_stream_has_started ... ok
+test shared_sync::tests::initial_intersection_rollback_is_followed_by_shared_block_and_shutdown_closes_socket ... ok
+test handlers::transactions::transaction_tests::repeated_signing_preserves_other_witnesses_and_body ... ok
+test workers::shared_shutdown_tests::several_wallets_cancel_stalled_shared_handshake_and_join ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.25s
+
+     Running unittests src/bin/conformance.rs (target/debug/deps/quetzal_conformance_adapter-8a5851473077d9b0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/runtime-bench.rs (target/debug/deps/quetzal_runtime_bench-23c4bfe89e22f9c0)
+
+running 5 tests
+test tests::process_fields_handle_spaces_and_parentheses_without_exposing_command_lines ... ok
+test tests::percentiles_keep_failures_and_use_nearest_rank ... ok
+test tests::http_failures_and_incorrect_success_bodies_cannot_pass_preflight ... ok
+test probe::tests::stalled_endpoint_does_not_hide_fast_control_and_partial_evidence_is_flushed ... ok
+test fixture::tests::all_families_reopen_with_pending_reservations_and_deterministic_manifest ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.31s
+
+     Running tests/shutdown.rs (target/debug/deps/shutdown-46ac46ebc96c1297)
+
+running 2 tests
+test random_api_and_ui_ports_are_live_and_omitted_database_does_not_persist_wallets ... FAILED
+test real_http_and_tls_processes_obey_stdin_eof_and_reopen_both_families ... FAILED
+
+failures:
+
+---- random_api_and_ui_ports_are_live_and_omitted_database_does_not_persist_wallets stdout ----
+
+thread 'random_api_and_ui_ports_are_live_and_omitted_database_does_not_persist_wallets' (14101) panicked at crates/quetzal-api/tests/shutdown.rs:307:41:
+called `Result::unwrap()` on an `Err` value: reqwest::Error { kind: Request, url: "http://127.0.0.1:36645/v2/wallets", source: TimedOut }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- real_http_and_tls_processes_obey_stdin_eof_and_reopen_both_families stdout ----
+
+thread 'real_http_and_tls_processes_obey_stdin_eof_and_reopen_both_families' (14102) panicked at crates/quetzal-api/tests/shutdown.rs:307:41:
+called `Result::unwrap()` on an `Err` value: reqwest::Error { kind: Request, url: "http://127.0.0.1:42481/v2/wallets", source: TimedOut }
+
+
+failures:
+    random_api_and_ui_ports_are_live_and_omitted_database_does_not_persist_wallets
+    real_http_and_tls_processes_obey_stdin_eof_and_reopen_both_families
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.37s
+
+error: test failed, to rerun pass `-p quetzal-api --test shutdown`

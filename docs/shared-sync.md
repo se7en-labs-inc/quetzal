@@ -6,6 +6,15 @@ historical catch-up each have one active stream. Catch-up cohorts contain at mos
 64 consumers; registration is limited to 256 consumers and a 64-command channel.
 A 20 ms initial registration window groups wallets opened together. Completed
 catch-up quanta rotate fairly; late registrations cannot rewind an active cohort.
+At each dispatch, suspended cohorts with nearby cursors can merge, including
+pool history and wallets registered after the initial window. A merged cohort
+contains at most 64 consumers and spans at most 16,384 known block heights.
+Restored pool points without heights merge only at an identical native point
+until replay establishes their height. Conflicting hashes at one slot stay
+separate. Unmerged groups retain their queue order, and live following stays
+independent. Merging retains each cursor; ahead points are validated before
+already-applied blocks are skipped. A bounded prefix may be fetched again while
+the older consumer catches up, after which the remaining history is shared.
 Wallets reaching the tip merge into the live stream. Namespace-separated stores
 retain independent workers/cursors, even when wallet IDs coincide.
 
@@ -38,3 +47,11 @@ boundary, all API read views, full memory budgets, historical discovery-range
 backfill and final fault/performance qualification remain tracked in its tasks.
 The ordinary Preview restoration budget is a proposed acceptance target; retain
 actual trial receipts rather than infer success from this architecture.
+
+Progress reports include `decoded_blocks`, `wallet_blocks`, `pool_blocks` and
+`received_bytes`. With one wallet and pool history sharing the same range, a
+decoded block serves both applications. Separate cohorts can instead decode the
+same range twice. `wallets` and `live_wallets` count all consumers, including pool
+history. `catchup_groups` counts queued cohorts, not the active catch-up stream.
+See feature 008 for the cold-start baseline and bounded-coalescing tests; native
+elapsed-time improvement requires a comparable Daedalus CLI rerun.
