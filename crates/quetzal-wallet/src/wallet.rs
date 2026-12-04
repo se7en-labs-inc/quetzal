@@ -280,7 +280,7 @@ impl WalletService {
         Ok(wallet)
     }
 
-    fn reserved_inputs(
+    fn pending_reserved_inputs(
         &self,
         id: &WalletId,
     ) -> Result<Vec<quetzal_primitives::UtxoId>, WalletError> {
@@ -296,6 +296,30 @@ impl WalletService {
         Ok(inputs)
     }
 
+    fn reserved_inputs(
+        &self,
+        id: &WalletId,
+    ) -> Result<Vec<quetzal_primitives::UtxoId>, WalletError> {
+        let mut inputs = self.pending_reserved_inputs(id)?;
+        inputs.extend(self.db.imported_reserved_inputs(id)?);
+        for pending in self.db.list_pending(id)? {
+            if !self.db.pending_retry_allowed(id, &pending.id)? {
+                let tx = pallas_traverse::MultiEraTx::decode(&pending.cbor)
+                    .map_err(|error| WalletError::TxBuild(error.to_string()))?;
+                for input in tx.collateral() {
+                    let reference = input.output_ref();
+                    inputs.push(quetzal_primitives::UtxoId::new(
+                        TxHash(**reference.hash()),
+                        u32::try_from(reference.index()).map_err(|_| {
+                            WalletError::TxBuild("collateral index overflow".into())
+                        })?,
+                    ));
+                }
+            }
+        }
+        Ok(inputs)
+    }
+
     pub async fn available_utxos(&self, id: &WalletId) -> Result<Vec<UtxoEntry>, WalletError> {
         self.get_wallet(id).await?;
         let reserved = self.reserved_inputs(id)?;
@@ -307,20 +331,34 @@ impl WalletService {
             .collect())
     }
 
+    pub fn pending_retry_allowed(
+        &self,
+        wallet: &WalletId,
+        id: &TxHash,
+    ) -> Result<bool, WalletError> {
+        self.db.pending_retry_allowed(wallet, id)
+    }
+
     fn calculate_balances(
         &self,
         id: &WalletId,
     ) -> Result<(quetzal_primitives::Value, quetzal_primitives::Value), WalletError> {
+        let pending_reserved = self.pending_reserved_inputs(id)?;
         let reserved = self.reserved_inputs(id)?;
         let mut available = quetzal_primitives::Value::default();
+        let mut total = quetzal_primitives::Value::default();
         for utxo in self.db.get_utxos(id)? {
+            if !pending_reserved.contains(&utxo.id) {
+                total = total
+                    .checked_add(&utxo.value)
+                    .ok_or_else(|| WalletError::TxBuild("balance overflow".into()))?;
+            }
             if !reserved.contains(&utxo.id) {
                 available = available
                     .checked_add(&utxo.value)
                     .ok_or_else(|| WalletError::TxBuild("balance overflow".into()))?;
             }
         }
-        let mut total = available.clone();
         let owned = self.db.get_addresses(id)?;
         for pending in self.db.list_pending(id)? {
             let tx = pallas_traverse::MultiEraTx::decode(&pending.cbor)

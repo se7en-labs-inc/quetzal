@@ -111,13 +111,26 @@ counts without private keys or spending passwords. Keep it with your backup.
 
 ## Source compatibility and recovery
 
-The reader accepts SQLite schema version 5, qualified against cardano-wallet
-revision `2fc5c383c94bb907deaa0cd27b1b407f86224b6c`. Supported discovery families
+The reader accepts SQLite schema version 5 from cardano-wallet revision
+`2fc5c383c94bb907deaa0cd27b1b407f86224b6c`, and version 7 from the se7en-labs-inc
+fork's `integration/20261030-2` tag, commit
+`d884985e1e756d23c7b087ea4dcf6c82bf5085c5`. Supported discovery families
 are Shelley, Icarus, random Byron, shared and watch-only sequential wallets.
 Credential readers handle V2 envelopes and legacy PBKDF2/scrypt roots, including
-the persisted random-wallet payload suffix. Schema versions outside this format
-are rejected. Sequential wallets with different internal/external gaps or a
-change-address allocation mode other than `increasing` are rejected.
+the persisted random-wallet payload suffix. Other schema versions, including
+unqualified version-6 layouts, are rejected. Sequential wallets with different
+internal/external gaps are rejected. Allocation modes `increasing`, `single`
+(internal index 0) and version-7 `single_receiving` (external index 0) are preserved.
+
+Version-7 durable submission envelopes, authorization/outcome/generation fields
+and normal/collateral input claims are preserved and verified. Active claims
+remain unavailable for spending until confirmation, expiry or explicit forgetting.
+Unbroadcast envelopes do not invent transaction history. Importing a durable
+envelope does not authorize automatic rebroadcast; pending records can still be
+confirmed by chain following. The migration receipt reports the actual source
+schema version. Retained native fixture transformations and their verification
+scope are documented in the schema-7 feature evidence; they do not establish
+complete compatibility with the fork's additional dApp APIs.
 Shelley/shared discovery fingerprints are reconstructed into complete addresses
 using their persisted derivation paths and account/script templates, with payment
 credentials and network checked. Shelley reward keys must match the supported

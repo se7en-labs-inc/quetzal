@@ -20,6 +20,8 @@ impl WalletDb {
         let pending = self.pending_tree(wallet)?;
         let submissions = self.db.open_tree(format!("submissions:{wallet}"))?;
         let history = self.txs_tree(wallet)?;
+        let migration = self.db.open_tree(format!("migration:{wallet}"))?;
+        let durable_key = super::imported::submission_key(id);
         loop {
             let expected_wallet = wallets
                 .get(wallet.0.as_slice())?
@@ -29,8 +31,8 @@ impl WalletDb {
             let key = record
                 .as_ref()
                 .map(|record| tx_history_key(record.slot, id));
-            let result = (&wallets, &pending, &submissions, &history).transaction(
-                |(wallets, pending, submissions, history)| {
+            let result = (&wallets, &pending, &submissions, &history, &migration).transaction(
+                |(wallets, pending, submissions, history, migration)| {
                     let fail = |error| Conflict::Abort(ForgetError::Wallet(error));
                     if wallets.get(wallet.0.as_slice())?.as_ref() != Some(&expected_wallet)
                         || pending.get(id.0.as_slice())? != expected_pending
@@ -50,11 +52,18 @@ impl WalletDb {
                             return Err(fail(WalletError::TransactionInLedger(id.to_hex())));
                         }
                         history.remove(&key[..])?;
-                    } else if expected_pending.is_none() {
+                    } else if expected_pending.is_none()
+                        && migration.get(durable_key.as_slice())?.is_none()
+                    {
                         return Err(fail(WalletError::TransactionNotFound(id.to_hex())));
                     }
                     pending.remove(id.0.as_slice())?;
                     submissions.remove(id.0.as_slice())?;
+                    migration.remove(durable_key.as_slice())?;
+                    migration.remove(super::imported::claim_key(id))?;
+                    let mut provenance_key = b"submission:".to_vec();
+                    provenance_key.extend(id.0);
+                    migration.remove(provenance_key.as_slice())?;
                     Ok(())
                 },
             );

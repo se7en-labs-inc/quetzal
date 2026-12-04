@@ -354,6 +354,8 @@ pub async fn create(destination: &Path, small: bool) -> Result<()> {
             pending: vec![pending.clone()],
             submissions: vec![pending],
             staking: Default::default(),
+            change_address_mode: Default::default(),
+            durable_submissions: vec![],
         })?;
         let path = if legacy {
             "byron-wallets"

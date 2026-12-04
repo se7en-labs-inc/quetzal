@@ -1,0 +1,17 @@
+Quetzal wallet-state migration
+
+Usage:
+  quetzal-migrate inspect --source FILE-OR-DIRECTORY [--sqlite3 PATH]
+  quetzal-migrate check --source FILE-OR-DIRECTORY
+    --node-socket SOCKET (--mainnet | --testnet BYRON-GENESIS) [--sqlite3 PATH]
+  quetzal-migrate import --source FILE-OR-DIRECTORY --destination NEW-DIRECTORY
+    --node-socket SOCKET (--mainnet | --testnet BYRON-GENESIS) [--sqlite3 PATH]
+
+Stop cardano-wallet first. Original SQLite files (including WAL) are copied into
+a private snapshot and never opened for writing. Import preserves encrypted
+credentials and requires no spending passwords. A connected matching node is
+required to verify checkpoints and historical era timing. Check performs the full
+conversion and sled reopening verification in temporary storage without publishing.
+Existing destinations are never overwritten or merged. Supported SQLite schemas:
+5 and integration/20261030-2 schema 7. Imported durable envelopes do not authorize
+automatic rebroadcast.

@@ -247,9 +247,13 @@ impl WalletService {
             })?;
         let mut addresses = self.get_addresses(wallet).await?;
         addresses.sort_by_key(|entry| entry.path.address_ix);
+        let fixed_change = self.db.change_address_mode(wallet)?.fixed_path();
         let change_address = addresses
             .iter()
-            .find(|entry| entry.path.role == AddressRole::Internal)
+            .find(|entry| match fixed_change {
+                Some((role, index)) => entry.path.role == role && entry.path.address_ix == index,
+                None => entry.path.role == AddressRole::Internal,
+            })
             .ok_or_else(|| WalletError::TxBuild("no change address".into()))?;
         let change_address =
             pallas_addresses::Address::from_bech32(change_address.address.as_str())

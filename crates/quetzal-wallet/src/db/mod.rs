@@ -8,6 +8,8 @@ use sled::{Db, Tree};
 mod chain;
 mod change;
 pub mod import;
+mod imported;
+pub use imported::{ChangeAddressMode, ImportedClaim, ImportedSubmission};
 mod pool_chain;
 mod submissions;
 pub(crate) use chain::BlockChanges;
@@ -211,6 +213,7 @@ impl WalletDb {
         self.db.drop_tree(format!("undo:{}", id))?;
         self.db.drop_tree(format!("stake:{}", id))?;
         self.db.drop_tree(format!("keys:{}", id))?;
+        self.db.drop_tree(format!("migration:{}", id))?;
 
         Ok(())
     }

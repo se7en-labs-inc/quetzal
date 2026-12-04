@@ -133,7 +133,10 @@ impl AppState {
         let interval = interval as u64;
         let _submission = self.submission_lock.lock().await;
         for pending in self.wallet_service.get_pending_txs(wallet).await? {
-            if pending.expiry_slot.is_some_and(|expiry| slot >= expiry)
+            if !self
+                .wallet_service
+                .pending_retry_allowed(wallet, &pending.id)?
+                || pending.expiry_slot.is_some_and(|expiry| slot >= expiry)
                 || pending
                     .latest_submission_slot
                     .unwrap_or(pending.submitted_slot)

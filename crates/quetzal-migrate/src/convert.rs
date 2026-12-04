@@ -16,14 +16,14 @@ use std::collections::{HashMap, HashSet};
 pub fn rows<'a>(t: &'a Tables, n: &str) -> &'a [Row] {
     t.get(n).map(Vec::as_slice).unwrap_or_default()
 }
-fn field<'a>(r: &'a Row, n: &str) -> Result<&'a Cell> {
+pub(crate) fn field<'a>(r: &'a Row, n: &str) -> Result<&'a Cell> {
     r.get(n)
         .with_context(|| format!("missing source field {n}"))
 }
-fn text<'a>(r: &'a Row, n: &str) -> Result<&'a str> {
+pub(crate) fn text<'a>(r: &'a Row, n: &str) -> Result<&'a str> {
     field(r, n)?.text()
 }
-fn optional<'a>(r: &'a Row, n: &str) -> Result<Option<&'a str>> {
+pub(crate) fn optional<'a>(r: &'a Row, n: &str) -> Result<Option<&'a str>> {
     let Some(c) = r.get(n) else { return Ok(None) };
     if c.kind == "null" {
         return Ok(None);
@@ -32,7 +32,7 @@ fn optional<'a>(r: &'a Row, n: &str) -> Result<Option<&'a str>> {
         c.value.as_deref().context("missing source field value")?,
     ))
 }
-fn number(r: &Row, n: &str) -> Result<u64> {
+pub(crate) fn number(r: &Row, n: &str) -> Result<u64> {
     let c = field(r, n)?;
     ensure!(
         c.kind == "integer" || c.kind == "text",
@@ -44,7 +44,7 @@ fn number(r: &Row, n: &str) -> Result<u64> {
         .parse()
         .with_context(|| format!("invalid nonnegative source field {n}"))
 }
-fn index(r: &Row, n: &str) -> Result<u32> {
+pub(crate) fn index(r: &Row, n: &str) -> Result<u32> {
     Ok(number(r, n)?.try_into()?)
 }
 fn ascii_blob(r: &Row, n: &str) -> Result<String> {
@@ -570,6 +570,7 @@ pub fn wallet(
     genesis_hash: &str,
     network: pallas_addresses::Network,
 ) -> Result<ImportedWallet> {
+    let schema_version = crate::source::version(t)?;
     let metadata = rows(t, "wallet");
     ensure!(metadata.len() == 1, "expected one wallet per source file");
     let m = &metadata[0];
@@ -669,13 +670,21 @@ pub fn wallet(
         })
         .transpose()?
         .flatten();
+    let mut change_address_mode = quetzal_wallet::db::ChangeAddressMode::Increasing;
     for s in seq.iter().chain(shared) {
-        if let Some(mode) = optional(s, "change_addr_mode")? {
-            ensure!(
-                mode == "increasing",
-                "unsupported change-address allocation mode"
-            );
-        }
+        let mode = optional(s, "change_addr_mode")?;
+        ensure!(
+            schema_version != 7 || mode.is_some(),
+            "schema 7 is missing allocation mode"
+        );
+        change_address_mode = match mode.unwrap_or("increasing") {
+            "increasing" => quetzal_wallet::db::ChangeAddressMode::Increasing,
+            "single" => quetzal_wallet::db::ChangeAddressMode::SingleChange,
+            "single_receiving" if schema_version == 7 => {
+                quetzal_wallet::db::ChangeAddressMode::SingleReceiving
+            }
+            _ => bail!("unsupported change-address allocation mode"),
+        };
     }
     let payment_script = shared
         .first()
@@ -971,6 +980,14 @@ pub fn wallet(
         }
         submissions.push(tx);
     }
+    let durable_submissions = if schema_version == 7 {
+        let imported = crate::schema7::submissions(t, &id, &checkpoint, clock, submissions)?;
+        submissions = imported.submissions;
+        pending = imported.pending;
+        imported.records
+    } else {
+        Vec::new()
+    };
     let submitted_ids = submissions
         .iter()
         .map(|s| s.id.to_hex())
@@ -990,6 +1007,23 @@ pub fn wallet(
             .map_err(|_| anyhow::anyhow!("invalid pending transaction"))?;
         for input in tx.inputs() {
             reserved.insert((input.hash().to_string(), input.index()));
+        }
+    }
+    for record in &durable_submissions {
+        if record.is_active()
+            && record
+                .expiration
+                .is_none_or(|expiry| checkpoint.slot <= expiry)
+            && !records
+                .iter()
+                .any(|tx| tx.id == record.id && tx.status == TxStatus::InLedger)
+        {
+            for claim in record.claims.iter().filter(|claim| claim.active) {
+                reserved.insert((
+                    claim.input.tx_hash.to_hex(),
+                    u64::from(claim.input.output_index),
+                ));
+            }
         }
     }
     for u in &utxos {
@@ -1070,6 +1104,8 @@ pub fn wallet(
         pending,
         submissions,
         staking,
+        change_address_mode,
+        durable_submissions,
     })
 }
 #[cfg(test)]

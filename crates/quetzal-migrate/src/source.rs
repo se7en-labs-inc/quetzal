@@ -254,9 +254,23 @@ pub fn version(tables: &Tables) -> Result<u64> {
         .context("missing wallet schema version")?
         .parse()?;
     ensure!(
-        v == 5,
-        "unsupported wallet SQLite schema version {v}; supported version: 5"
+        v == 5 || v == 7,
+        "unsupported wallet SQLite schema version {v}; supported versions: 5, 7"
     );
+    if v == 7 {
+        ensure!(
+            tables.contains_key("dapp_submission") && tables.contains_key("dapp_submission_input"),
+            "schema 7 is missing the integration wallet's durable submission tables"
+        );
+    } else {
+        ensure!(
+            tables.get("dapp_submission").is_none_or(Vec::is_empty)
+                && tables
+                    .get("dapp_submission_input")
+                    .is_none_or(Vec::is_empty),
+            "schema 5 contains unexpected durable submission state"
+        );
+    }
     Ok(v)
 }
 

@@ -1,5 +1,17 @@
 # Research and decisions
 
+## Deferred bug report — 2026-12-04
+
+User reported `GET /v2/network/parameters` returning HTTP 500 immediately
+(`latency: "0 ms"`) at `2026-12-04T05:05:43.916375Z`. Cause and reproduction
+conditions are unconfirmed; no diagnostic investigation or fix was requested
+now. Retain for T013/T014 follow-up while schema-7 migration remains the active
+task. Original log:
+
+```json
+{"timestamp":"2026-12-04T05:05:43.916375Z","level":"ERROR","fields":{"message":"response failed","classification":"Status code: 500 Internal Server Error","latency":"0 ms"},"target":"tower_http::trace::on_failure","span":{"method":"GET","uri":"/v2/network/parameters","version":"HTTP/1.1","name":"request"},"spans":[{"method":"GET","uri":"/v2/network/parameters","version":"HTTP/1.1","name":"request"}]}
+```
+
 Inspected master `84f2f4d` on 2026-11-17. Findings are from current local source;
 no external library behavior or benchmark result is assumed.
 

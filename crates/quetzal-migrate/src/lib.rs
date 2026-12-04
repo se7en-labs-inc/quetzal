@@ -1,5 +1,6 @@
 mod convert;
 mod publish;
+mod schema7;
 mod source;
 mod startup;
 use anyhow::{bail, ensure, Context, Result};
@@ -181,7 +182,7 @@ fn execute(o: Options, network: Option<MigrationNetwork>, managed: bool) -> Resu
     for path in paths {
         let snapshot = source::Snapshot::copy(&path)?;
         let tables = snapshot.load(&o.sqlite)?;
-        source::version(&tables)?;
+        let schema_version = source::version(&tables)?;
         let input = convert::wallet(
             &tables,
             path.file_name()
@@ -215,7 +216,7 @@ fn execute(o: Options, network: Option<MigrationNetwork>, managed: bool) -> Resu
             seen.insert((family, input.metadata.id.to_hex())),
             "duplicate wallet identity in the same API family"
         );
-        receipts.push(json!({"source":path,"source_files":snapshot.fingerprints,"schema_version":5,"wallet_id":input.metadata.id.to_hex(),"wallet_type":input.metadata.wallet_type,"addresses":input.addresses.len(),"utxos":input.utxos.len(),"history":input.history.len(),"pending":input.pending.len(),"local_submissions":input.submissions.len(),"credentials_preserved":input.credentials.is_some(),"checkpoint_slot":input.checkpoint.slot,"checkpoint_hash":hex::encode(input.checkpoint.block_hash),"native_checkpoint_verified":true}));
+        receipts.push(json!({"source":path,"source_files":snapshot.fingerprints,"schema_version":schema_version,"wallet_id":input.metadata.id.to_hex(),"wallet_type":input.metadata.wallet_type,"addresses":input.addresses.len(),"utxos":input.utxos.len(),"history":input.history.len(),"pending":input.pending.len(),"local_submissions":input.submissions.len(),"credentials_preserved":input.credentials.is_some(),"checkpoint_slot":input.checkpoint.slot,"checkpoint_hash":hex::encode(input.checkpoint.block_hash),"native_checkpoint_verified":true}));
         inputs.push(input);
     }
     let mut builder = tempfile::Builder::new();
@@ -312,6 +313,14 @@ fn execute(o: Options, network: Option<MigrationNetwork>, managed: bool) -> Resu
 }
 fn verify(db: &WalletDb, input: &ImportedWallet) -> Result<()> {
     let id = &input.metadata.id;
+    ensure!(
+        db.change_address_mode(id)? == input.change_address_mode,
+        "reopened allocation mode differs"
+    );
+    ensure!(
+        db.imported_submissions(id)? == input.durable_submissions,
+        "reopened durable submissions differ"
+    );
     let actual = db.get_wallet(id)?.context("reopened wallet missing")?;
     ensure!(
         quetzal_primitives::cbor_encode(&actual)?
@@ -380,5 +389,5 @@ fn verify(db: &WalletDb, input: &ImportedWallet) -> Result<()> {
     Ok(())
 }
 fn help() {
-    println!("Quetzal wallet-state migration\n\nUsage:\n  quetzal-migrate inspect --source FILE-OR-DIRECTORY [--sqlite3 PATH]\n  quetzal-migrate check --source FILE-OR-DIRECTORY\n    --node-socket SOCKET (--mainnet | --testnet BYRON-GENESIS) [--sqlite3 PATH]\n  quetzal-migrate import --source FILE-OR-DIRECTORY --destination NEW-DIRECTORY\n    --node-socket SOCKET (--mainnet | --testnet BYRON-GENESIS) [--sqlite3 PATH]\n\nStop cardano-wallet first. Original SQLite files (including WAL) are copied into\na private snapshot and never opened for writing. Import preserves encrypted\ncredentials and requires no spending passwords. A connected matching node is\nrequired to verify checkpoints and historical era timing. Check performs the full\nconversion and sled reopening verification in temporary storage without publishing.\nExisting destinations are never overwritten or merged. Only SQLite schema\nversion 5 is supported.");
+    println!("Quetzal wallet-state migration\n\nUsage:\n  quetzal-migrate inspect --source FILE-OR-DIRECTORY [--sqlite3 PATH]\n  quetzal-migrate check --source FILE-OR-DIRECTORY\n    --node-socket SOCKET (--mainnet | --testnet BYRON-GENESIS) [--sqlite3 PATH]\n  quetzal-migrate import --source FILE-OR-DIRECTORY --destination NEW-DIRECTORY\n    --node-socket SOCKET (--mainnet | --testnet BYRON-GENESIS) [--sqlite3 PATH]\n\nStop cardano-wallet first. Original SQLite files (including WAL) are copied into\na private snapshot and never opened for writing. Import preserves encrypted\ncredentials and requires no spending passwords. A connected matching node is\nrequired to verify checkpoints and historical era timing. Check performs the full\nconversion and sled reopening verification in temporary storage without publishing.\nExisting destinations are never overwritten or merged. Supported SQLite schemas:\n5 and integration/20261030-2 schema 7. Imported durable envelopes do not authorize\nautomatic rebroadcast.");
 }

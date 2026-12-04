@@ -324,7 +324,19 @@ impl WalletService {
                     .ok_or_else(|| WalletError::TxBuild("unowned preferred change address".into()))
             })
             .transpose()?;
+        let fixed_change = self
+            .db
+            .change_address_mode(wallet)?
+            .fixed_path()
+            .map(|(role, index)| {
+                addresses
+                    .iter()
+                    .find(|entry| entry.path.role == role && entry.path.address_ix == index)
+                    .ok_or_else(|| WalletError::TxBuild("fixed change address missing".into()))
+            })
+            .transpose()?;
         let change_address = preferred
+            .or(fixed_change)
             .or_else(|| {
                 addresses
                     .iter()

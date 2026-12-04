@@ -23,6 +23,8 @@ pub struct ImportedWallet {
     /// Original local signed bytes, including still-retained confirmed/expired entries.
     pub submissions: Vec<PendingTx>,
     pub staking: crate::staking::StakeState,
+    pub change_address_mode: ChangeAddressMode,
+    pub durable_submissions: Vec<ImportedSubmission>,
 }
 fn invalid(message: &str) -> WalletError {
     WalletError::TxBuild(format!("invalid imported wallet: {message}"))
@@ -61,6 +63,15 @@ impl WalletDb {
                 return Err(invalid("unowned change allocation"));
             }
         }
+        if let Some((role, index)) = input.change_address_mode.fixed_path() {
+            if !input
+                .addresses
+                .iter()
+                .any(|entry| entry.path.role == role && entry.path.address_ix == index)
+            {
+                return Err(invalid("fixed change address missing from discovery"));
+            }
+        }
         let mut total = Coin::ZERO;
         let mut ids = HashSet::new();
         for entry in &input.utxos {
@@ -92,6 +103,26 @@ impl WalletDb {
             }
         }
         let mut pending = HashSet::new();
+        let mut durable = HashSet::new();
+        let mut claims = HashSet::new();
+        for record in &input.durable_submissions {
+            record.validate()?;
+            if !input
+                .submissions
+                .iter()
+                .any(|tx| tx.id == record.id && tx.cbor == record.cbor)
+            {
+                return Err(invalid("durable envelope differs from signed provenance"));
+            }
+            if !submitted.contains(&record.id) || !durable.insert(record.id.clone()) {
+                return Err(invalid("durable submission lacks unique signed provenance"));
+            }
+            for claim in record.claims.iter().filter(|claim| claim.active) {
+                if !claims.insert(claim.input.clone()) {
+                    return Err(invalid("conflicting durable input claims"));
+                }
+            }
+        }
         for tx in &input.pending {
             use pallas_primitives::{conway, Fragment};
             conway::Tx::decode_fragment(&tx.cbor)
@@ -119,6 +150,11 @@ impl WalletDb {
         let mut rows: Vec<(usize, Vec<u8>, Vec<u8>)> = vec![
             (0, id.0.to_vec(), cbor_encode(m)?),
             (1, b"acct_xpub".to_vec(), input.account_public_key.to_vec()),
+            (
+                1,
+                b"change_address_mode".to_vec(),
+                cbor_encode(&input.change_address_mode)?,
+            ),
             (
                 8,
                 slot_key(input.checkpoint.slot).to_vec(),
@@ -176,6 +212,30 @@ impl WalletDb {
             let mut key = b"submission:".to_vec();
             key.extend(tx.id.0);
             rows.push((11, key, cbor_encode(tx)?));
+        }
+        for record in &input.durable_submissions {
+            rows.push((
+                11,
+                super::imported::submission_key(&record.id),
+                cbor_encode(record)?,
+            ));
+            if record.is_active() {
+                let reservation = super::imported::Reservation {
+                    id: record.id.clone(),
+                    expiration: record.expiration,
+                    inputs: record
+                        .claims
+                        .iter()
+                        .filter(|claim| claim.active)
+                        .map(|claim| claim.input.clone())
+                        .collect(),
+                };
+                rows.push((
+                    11,
+                    super::imported::claim_key(&record.id),
+                    cbor_encode(&reservation)?,
+                ));
+            }
         }
         trees
             .as_slice()
@@ -372,6 +432,8 @@ mod tests {
             pending: vec![pending.clone()],
             submissions: vec![pending],
             staking: Default::default(),
+            change_address_mode: Default::default(),
+            durable_submissions: vec![],
         }
     }
     #[tokio::test]
